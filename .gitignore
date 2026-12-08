@@ -1,0 +1,6 @@
+sources/
+analysis/
+__pycache__/
+.DS_Store
+CONTACT_ROUTE.md
+NEXT_STEPS.md

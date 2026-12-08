@@ -1,0 +1,12 @@
+{
+  "scope": "Prospective source/protocol/complete authored cohort seal before numerical implementation and evaluation.",
+  "files": {
+    "SOURCE_LEDGER.md": "356710754c5c423379442818af08fc3a9e9137e425b0b10c6a1d904b3187c9cf",
+    "PROTOCOL.md": "a7161cbf5cdcecf098d232efcf848f895b6120678839f6181831b11c17846aa0",
+    "inputs/cases.json": "448f104a76d1de3ff6ea944e6465167d2ca9f59937c79c368c054f35c66bea36"
+  },
+  "contexts": 480,
+  "documents_per_context": 16,
+  "numerical_methods": 8,
+  "evaluation_executed": false
+}
