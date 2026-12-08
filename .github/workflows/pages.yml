@@ -1,0 +1,73 @@
+name: Reproduce and publish Origin Margin
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Two fresh runs and independent checks
+        run: |
+          python3 study/run.py --out analysis/linux1
+          python3 study/check.py analysis/linux1
+          python3 study/run.py --out analysis/linux2
+          python3 study/check.py analysis/linux2
+          python3 study/controls.py
+          python3 tools/verify.py
+      - name: Compare every original scientific file
+        run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import json
+          files=sorted(p for p in Path('results').rglob('*') if p.is_file())
+          assert len(files)==481
+          changes=[]; repeats=[]
+          for f in files:
+              name=f.relative_to('results')
+              a=Path('analysis/linux1')/name
+              b=Path('analysis/linux2')/name
+              if f.read_bytes()!=a.read_bytes():changes.append(str(name))
+              if a.read_bytes()!=b.read_bytes():repeats.append(str(name))
+          report={'scientific_files':len(files),'different_from_original':changes,'different_between_new_runs':repeats,'environment':json.loads(Path('analysis/linux1-environment.json').read_text())}
+          Path('analysis/linux-comparison.json').write_text(json.dumps(report,indent=2)+'\n')
+          print(json.dumps(report,indent=2))
+          assert not changes and not repeats
+          PYTHON
+      - name: Preserve fresh evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fresh-linux-${{ github.run_attempt }}
+          path: |
+            analysis/linux1
+            analysis/linux2
+            analysis/linux1-environment.json
+            analysis/linux2-environment.json
+            analysis/linux1-independent.json
+            analysis/linux2-independent.json
+            analysis/linux-comparison.json
+            analysis/controls.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          name: github-pages-${{ github.run_attempt }}
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
